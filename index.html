@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="description" content="Ứng dụng học từ vựng tiếng Hàn với ôn tập lặp lại ngắt quãng.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Korean Smart Vocabulary</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f4f6fb}
+    *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}
+    .wrap{max-width:760px;margin:auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 18px}
+    h1{font-size:1.35rem;margin:0} .sub{color:#667085;font-size:.9rem;margin-top:4px}
+    .panel{background:#fff;border:1px solid #e5e9f2;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #15264a0a}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .stat{background:#f7f9fd;border-radius:12px;padding:12px;text-align:center}
+    .stat strong{display:block;font-size:1.35rem}
+    label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 5px}
+    input,textarea{width:100%;border:1px solid #d7ddea;border-radius:10px;padding:11px;background:#fff}
+    textarea{min-height:66px;resize:vertical}
+    button{border:0;border-radius:10px;padding:10px 14px;background:#2563eb;color:white;font-weight:600;cursor:pointer}
+    button.secondary{background:#edf2ff;color:#1d4ed8}button.danger{background:#fff0f0;color:#b42318}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .muted{color:#667085;font-size:.88rem}.hidden{display:none!important}
+    .cardword{min-height:190px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer}
+    .ko{font-size:2rem;font-weight:750;margin:12px}.meaning{font-size:1.15rem;color:#1d4ed8}
+    .example{margin-top:12px;color:#475467}.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+    .worditem{padding:11px 0;border-bottom:1px solid #eef1f6}.worditem:last-child{border:0}
+    .topline{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .status{font-size:.8rem;color:#667085}.error{color:#b42318}.success{color:#067647}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{flex:1}
+    @media(max-width:460px){.wrap{padding:12px}.stats{gap:6px}.stat{padding:9px}.ko{font-size:1.7rem}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>🇰🇷 Korean Smart Vocabulary</h1><div class="sub">Học từ vựng · Ôn tập thông minh · Đồng bộ Cloud</div></div>
+    <button id="logoutBtn" class="secondary hidden">Đăng xuất</button>
+  </header>
+
+  <section id="authPanel" class="panel">
+    <h2>Đăng nhập</h2>
+    <p class="muted">Đăng nhập để lưu và đồng bộ từ vựng trên các thiết bị.</p>
+    <label>Email</label><input id="email" type="email" autocomplete="username" placeholder="email@example.com">
+    <label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" placeholder="Ít nhất 6 ký tự">
+    <div class="row" style="margin-top:12px">
+      <button id="loginBtn">Đăng nhập</button><button id="signupBtn" class="secondary">Tạo tài khoản</button>
+    </div>
+    <div style="margin:12px 0;text-align:center" class="muted">hoặc</div>
+    <button id="googleBtn" style="width:100%;background:#fff;color:#344054;border:1px solid #d0d5dd">Tiếp tục với Google</button>
+    <p id="authMsg" class="muted"></p>
+  </section>
+
+  <main id="app" class="hidden">
+    <section class="panel">
+      <div class="topline"><div><strong id="userLabel">Đã đăng nhập</strong><div class="muted" id="syncStatus">Đang kết nối Cloud…</div></div><span id="cloudMark">☁️</span></div>
+      <div class="stats" style="margin-top:14px">
+        <div class="stat"><strong id="totalCount">0</strong><span class="muted">Tổng từ</span></div>
+        <div class="stat"><strong id="dueCount">0</strong><span class="muted">Cần ôn</span></div>
+        <div class="stat"><strong id="knownCount">0</strong><span class="muted">Đã nhớ</span></div>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button id="studyTab">Ôn tập</button><button id="addTab" class="secondary">Thêm từ</button><button id="listTab" class="secondary">Danh sách</button>
+    </div>
+
+    <section id="studyView" class="panel">
+      <div class="topline"><h2 style="margin:0">Ôn tập hôm nay</h2><span class="muted" id="progress"></span></div>
+      <div id="flashcard" class="cardword" role="button" tabindex="0">
+        <div class="muted">Chạm vào thẻ để xem nghĩa</div><div id="studyKo" class="ko">Chưa có từ cần ôn</div>
+        <div id="studyMeaning" class="meaning hidden"></div><div id="studyExample" class="example"></div><div id="studyImageWrap" class="hidden" style="margin-top:12px"><img id="studyImage" alt="Hình minh họa từ vựng" style="max-width:180px;max-height:140px;border-radius:12px"></div>
+      </div>
+      <div class="actions"><button id="speakBtn" class="secondary">🔊 Nghe phát âm</button></div>\n      <div id="rateButtons" class="actions hidden">
+        <button id="forgotBtn" class="danger">Quên</button><button id="hardBtn" class="secondary">Khó</button><button id="rememberBtn">Đã nhớ</button>
+      </div>
+      <p class="muted">Quên: ôn lại sau 10 phút · Khó: ngày mai · Đã nhớ: 1, 3, 7, 14, 30 ngày.</p>
+    </section>
+
+    <section id="addView" class="panel hidden">
+      <h2>Thêm từ vựng</h2>
+      <label>Từ / cụm từ tiếng Hàn *</label><input id="newKo" placeholder="예: 확인하다">
+      <label>Nghĩa tiếng Việt *</label><input id="newMeaning" placeholder="Ví dụ: xác nhận, kiểm tra">
+      <label>Câu ví dụ tiếng Hàn</label><textarea id="newExample" placeholder="예: 문제를 확인합니다."></textarea>
+      <label>Dịch câu ví dụ</label><textarea id="newExampleVi" placeholder="Ví dụ: Tôi kiểm tra vấn đề."></textarea>
+      <label>Đường dẫn hình ảnh (không bắt buộc)</label><input id="newImage" type="url" placeholder="https://...">
+      <div class="row" style="margin-top:14px"><button id="saveWordBtn">Lưu từ vựng lên Cloud</button></div>
+      <p id="addMsg" class="muted"></p>
+    </section>
+
+    <section id="listView" class="panel hidden">
+      <h2>Danh sách từ vựng</h2><input id="searchBox" placeholder="Tìm từ tiếng Hàn hoặc nghĩa tiếng Việt">
+      <div id="wordList" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:12px"><button id="exportBtn" class="secondary">Xuất JSON</button><button id="importBtn" class="secondary">Nhập JSON</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+    </section>
+  </main>
+  <p id="globalMsg" class="muted"></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDTEcdq3Sbjrz_tfj7gSij5Wxy_nPfQ954",
+  authDomain: "korean-smart-vocabulary.firebaseapp.com",
+  projectId: "korean-smart-vocabulary",
+  storageBucket: "korean-smart-vocabulary.firebasestorage.app",
+  messagingSenderId: "181723695355",
+  appId: "1:181723695355:web:035197c53ea4a14c42885e"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+let words = [], current = null, revealed = false, unsubscribe = null, currentUser = null;
+const $ = id => document.getElementById(id);
+const msg = (id, text, cls='muted') => { $(id).textContent=text; $(id).className=cls; };
+function showView(name){
+  ['study','add','list'].forEach(v=>{$(v+'View').classList.toggle('hidden',v!==name);$(v+'Tab').className=v===name?'':'secondary';});
+}
+$('studyTab').onclick=()=>showView('study'); $('addTab').onclick=()=>showView('add'); $('listTab').onclick=()=>{showView('list');renderList();};
+$('loginBtn').onclick=async()=>{try{msg('authMsg','Đang đăng nhập…');await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);msg('authMsg','');}catch(e){msg('authMsg',friendly(e),'error');}};
+$('signupBtn').onclick=async()=>{try{msg('authMsg','Đang tạo tài khoản…');await auth.createUserWithEmailAndPassword($('email').value.trim(),$('password').value);msg('authMsg','');}catch(e){msg('authMsg',friendly(e),'error');}};
+$('googleBtn').onclick=async()=>{try{const p=new firebase.auth.GoogleAuthProvider();await auth.signInWithPopup(p);}catch(e){msg('authMsg',friendly(e),'error');}};
+$('logoutBtn').onclick=()=>auth.signOut();
+function friendly(e){const m=e.message||String(e);return m.replace('Firebase: ','');}
+auth.onAuthStateChanged(user=>{
+  currentUser=user;
+  $('authPanel').classList.toggle('hidden',!!user);$('app').classList.toggle('hidden',!user);$('logoutBtn').classList.toggle('hidden',!user);
+  if(unsubscribe){unsubscribe();unsubscribe=null;} words=[];renderStats();renderStudy();
+  if(user){$('userLabel').textContent=user.email||'Đã đăng nhập bằng Google';msg('syncStatus','Đang tải dữ liệu Cloud…');
+    unsubscribe=db.collection('users').doc(user.uid).collection('words').onSnapshot(s=>{
+      words=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ko||'').localeCompare(b.ko||''));
+      msg('syncStatus','Đã đồng bộ Cloud','success');renderStats();renderStudy();renderList();
+    },e=>msg('syncStatus','Lỗi Cloud: '+friendly(e),'error'));
+  }
+});
+function dueWords(){const now=Date.now();return words.filter(w=>(w.dueAt||0)<=now).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0));}
+function renderStats(){$('totalCount').textContent=words.length;$('dueCount').textContent=dueWords().length;$('knownCount').textContent=words.filter(w=>(w.stage||0)>=5).length;}
+function renderStudy(){
+ const due=dueWords(); current=due[0]||null;revealed=false;
+ $('studyKo').textContent=current?current.ko:'Chưa có từ cần ôn';
+ $('studyMeaning').textContent=current?current.meaning:'';$('studyMeaning').classList.add('hidden');
+ $('studyExample').textContent=current?(current.example||''):'Thêm từ mới để bắt đầu học nhé!';\n $('studyImageWrap').classList.toggle('hidden',!(current&&current.image));if(current&&current.image)$('studyImage').src=current.image;
+ $('rateButtons').classList.toggle('hidden',!current);$('progress').textContent=current?`${due.length} từ đang đến hạn`:'Đã hoàn thành';
+ $('flashcard').querySelector('.muted').textContent=current?'Chạm vào thẻ để xem nghĩa':'Học tốt lắm!';
+}
+$('flashcard').onclick=()=>{if(!current)return;revealed=!revealed;$('studyMeaning').classList.toggle('hidden',!revealed);$('studyExample').textContent=revealed?(current.example?current.example+' — '+(current.exampleVi||''):(current.exampleVi||'')):(current.example||'');};
+$('flashcard').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('flashcard').click();}};
+async function rate(kind){
+ if(!current)return;let stage=current.stage||0, dueAt;
+ if(kind==='forgot')dueAt=Date.now()+10*60*1000;
+ else if(kind==='hard')dueAt=Date.now()+24*60*60*1000;
+ else {const intervals=[1,3,7,14,30];stage=Math.min(stage+1,5);dueAt=Date.now()+intervals[Math.max(0,stage-1)]*86400000;}
+ try{await db.collection('users').doc(currentUser.uid).collection('words').doc(current.id).update({stage,dueAt,lastReviewed:Date.now(),updatedAt:Date.now()});}
+ catch(e){msg('globalMsg','Không lưu được: '+friendly(e),'error');}
+}
+$('speakBtn').onclick=()=>{if(current&&'speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(current.ko);u.lang='ko-KR';u.rate=0.85;speechSynthesis.speak(u);}};\n$('forgotBtn').onclick=()=>rate('forgot');$('hardBtn').onclick=()=>rate('hard');$('rememberBtn').onclick=()=>rate('remember');
+$('saveWordBtn').onclick=async()=>{
+ const ko=$('newKo').value.trim(),meaning=$('newMeaning').value.trim();
+ if(!ko||!meaning){msg('addMsg','Cần nhập từ tiếng Hàn và nghĩa tiếng Việt.','error');return;}
+ if(words.some(w=>w.ko.toLowerCase()===ko.toLowerCase())){msg('addMsg','Từ này đã có trong danh sách.','error');return;}
+ const data={ko,meaning,example:$('newExample').value.trim(),exampleVi:$('newExampleVi').value.trim(),image:$('newImage').value.trim(),stage:0,dueAt:Date.now(),createdAt:Date.now(),updatedAt:Date.now()};
+ try{await db.collection('users').doc(currentUser.uid).collection('words').add(data);['newKo','newMeaning','newExample','newExampleVi','newImage'].forEach(id=>$(id).value='');msg('addMsg','Đã lưu từ vựng lên Cloud!','success');showView('study');}
+ catch(e){msg('addMsg','Lỗi lưu: '+friendly(e),'error');}
+};
+function renderList(){
+ const q=$('searchBox').value.toLowerCase();const list=words.filter(w=>(w.ko+' '+w.meaning).toLowerCase().includes(q));
+ $('wordList').innerHTML='';
+ if(!list.length){$('wordList').textContent='Chưa có từ vựng phù hợp.';return;}
+ list.forEach(w=>{const d=document.createElement('div');d.className='worditem';
+ const top=document.createElement('div');top.className='topline';const left=document.createElement('div');
+ const ko=document.createElement('strong');ko.textContent=w.ko;const meaning=document.createElement('div');meaning.className='muted';meaning.textContent=w.meaning;left.append(ko,meaning);
+ const del=document.createElement('button');del.className='danger';del.textContent='Xóa';del.onclick=async()=>{if(confirm('Xóa từ '+w.ko+'?'))await db.collection('users').doc(currentUser.uid).collection('words').doc(w.id).delete();};
+ top.append(left,del);d.append(top);
+ if(w.example){const ex=document.createElement('div');ex.className='muted';ex.textContent=w.example+(w.exampleVi?' — '+w.exampleVi:'');d.append(ex);}
+ $('wordList').append(d);
+ });
+}
+$('searchBox').oninput=renderList;
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(words.map(({id,...x})=>x),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='korean-vocabulary-backup.json';a.click();URL.revokeObjectURL(a.href);};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error('File JSON không đúng định dạng');const col=db.collection('users').doc(currentUser.uid).collection('words');for(const w of arr){if(w.ko&&w.meaning){const {id,...data}=w;await col.add({...data,createdAt:data.createdAt||Date.now(),updatedAt:Date.now()});}}msg('globalMsg','Đã nhập dữ liệu.','success');}catch(err){msg('globalMsg','Không nhập được: '+friendly(err),'error');}e.target.value='';};
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
